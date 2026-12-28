@@ -3,1726 +3,358 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartSchool Attendance - Hệ thống Điểm danh Khuôn mặt AI</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Điểm danh AI - Dự án KHKT</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
-                    colors: {
-                        brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 900: '#1e3a8a' }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f5f9; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
         @keyframes scanLine {
-            0% { top: 6%; opacity: 0.2; }
-            15% { opacity: 1; }
-            85% { opacity: 1; }
-            100% { top: 92%; opacity: 0.2; }
+            0% { top: 8%; opacity: 0.3; }
+            50% { top: 88%; opacity: 1; }
+            100% { top: 8%; opacity: 0.3; }
         }
         .scan-laser {
-            position: absolute; left: 5%; width: 90%; height: 3px;
-            background: linear-gradient(90deg, transparent, #38bdf8, #22d3ee, #38bdf8, transparent);
-            box-shadow: 0 0 12px #38bdf8, 0 0 24px #0ea5e9;
+            position: absolute; left: 8%; width: 84%; height: 2px;
+            background: #38bdf8; box-shadow: 0 0 10px #38bdf8;
             animation: scanLine 2.2s ease-in-out infinite;
-        }
-        .corner {
-            position: absolute; width: 24px; height: 24px;
-            border-color: #38bdf8; border-style: solid; transition: border-color 0.3s ease;
-        }
-        .corner-tl { top: 0; left: 0; border-width: 4px 0 0 4px; border-top-left-radius: 10px; }
-        .corner-tr { top: 0; right: 0; border-width: 4px 4px 0 0; border-top-right-radius: 10px; }
-        .corner-bl { bottom: 0; left: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 10px; }
-        .corner-br { bottom: 0; right: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 10px; }
-        .bounding-success .corner { border-color: #10b981; }
-        .bounding-late .corner { border-color: #f59e0b; }
-
-        @keyframes slideInRight {
-            from { transform: translateX(120%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
-        }
-        @keyframes fadeOut {
-            to { opacity: 0; transform: translateY(-10px); }
-        }
-        .toast-enter { animation: slideInRight 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        .toast-exit { animation: fadeOut 0.3s ease forwards; }
-
-        .dropzone-active {
-            border-color: #2563eb !important;
-            background-color: #eff6ff !important;
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+<body class="bg-slate-100 text-slate-800 min-h-screen">
 
-    <!-- Toast Container -->
-    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-    <!-- Mobile Overlay -->
-    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden backdrop-blur-sm" onclick="toggleSidebar()"></div>
-
-    <div class="flex min-h-screen">
-        <!-- Sidebar -->
-        <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shadow-xl">
-            <div class="p-5 flex items-center gap-3 border-b border-slate-800">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30 shrink-0">
-                    <i class="fa-solid fa-face-viewfinder text-xl text-white"></i>
-                </div>
-                <div class="min-w-0">
-                    <h1 class="font-bold text-sm tracking-tight leading-tight truncate">SmartSchool AI</h1>
-                    <p class="text-[11px] text-blue-300 font-medium">Điểm danh Khuôn mặt</p>
-                </div>
-                <button onclick="toggleSidebar()" class="ml-auto lg:hidden text-slate-400 hover:text-white p-1">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+    <!-- Header -->
+    <header class="bg-slate-900 text-white px-4 py-3 shadow">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h1 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-camera text-blue-400"></i> Điểm danh khuôn mặt AI
+                </h1>
+                <p class="text-xs text-slate-300">Dự án KHKT học sinh THPT • Ngày: <span id="today-label">--/--/----</span></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="resetToday()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-semibold">
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Reset hôm nay
+                </button>
+                <button onclick="exportCSV()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold">
+                    <i class="fa-solid fa-file-excel mr-1"></i> Xuất Excel (CSV)
                 </button>
             </div>
-
-            <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
-                <p class="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Phân hệ chính</p>
-                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20">
-                    <i class="fa-solid fa-chart-pie w-5 text-center"></i>
-                    <span>Tổng quan</span>
-                </button>
-                <button onclick="switchTab('classes')" id="nav-classes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
-                    <i class="fa-solid fa-chalkboard-user w-5 text-center"></i>
-                    <span>Quản lý Lớp học</span>
-                    <span class="ml-auto text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full" id="badge-classes">0</span>
-                </button>
-                <button onclick="switchTab('students')" id="nav-students" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
-                    <i class="fa-solid fa-id-card-clip w-5 text-center"></i>
-                    <span>Học sinh & Ảnh thẻ</span>
-                    <span class="ml-auto text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full" id="badge-students">0</span>
-                </button>
-                <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
-                    <i class="fa-solid fa-camera w-5 text-center"></i>
-                    <span>Điểm danh AI</span>
-                    <span class="ml-auto flex h-2 w-2 relative">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                    </span>
-                </button>
-                <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
-                    <i class="fa-solid fa-file-excel w-5 text-center"></i>
-                    <span>Báo cáo & Xuất CSV</span>
-                </button>
-            </nav>
-
-            <!-- Storage Status -->
-            <div class="p-4 border-t border-slate-800 space-y-2.5">
-                <div class="bg-slate-800/80 rounded-xl p-3 space-y-1.5 text-xs">
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Lưu trữ dữ liệu</span>
-                        <span id="storage-status-badge" class="inline-flex items-center gap-1.5 text-amber-400 font-medium">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Đang kết nối
-                        </span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-slate-400">Ngày điểm danh</span>
-                        <span id="sidebar-date" class="text-slate-200 font-mono font-medium">--/--/----</span>
-                    </div>
-                </div>
-                <button onclick="loadDemoData()" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 text-xs font-semibold transition-colors flex items-center justify-center gap-2 border border-slate-700">
-                    <i class="fa-solid fa-database"></i> Tạo dữ liệu mẫu (Demo)
-                </button>
-            </div>
-        </aside>
-
-        <!-- Main Content -->
-        <div class="flex-1 lg:ml-64 flex flex-col min-w-0">
-            <!-- Header -->
-            <header class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0">
-                        <i class="fa-solid fa-bars text-lg"></i>
-                    </button>
-                    <div class="min-w-0">
-                        <h2 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900 truncate">Dashboard Tổng quan</h2>
-                        <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block truncate">Giám sát điểm danh khuôn mặt AI thời gian thực</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2.5 shrink-0">
-                    <div class="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600">
-                        <i class="fa-regular fa-clock text-blue-600"></i>
-                        <span id="live-clock">--:--:--</span>
-                    </div>
-                    <button onclick="switchTab('scanner')" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-all">
-                        <i class="fa-solid fa-expand"></i>
-                        <span class="hidden sm:inline">Điểm danh AI</span>
-                    </button>
-                </div>
-            </header>
-
-            <!-- Main Views -->
-            <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
-
-                <!-- ==================== TAB 1: DASHBOARD ==================== -->
-                <section id="tab-dashboard" class="space-y-6">
-                    <!-- Stat Cards -->
-                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Tổng học sinh</span>
-                                <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-users text-sm"></i></div>
-                            </div>
-                            <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="stat-total-students">0</div>
-                            <p class="text-[11px] text-slate-500 mt-1">Có ảnh thẻ nhận diện</p>
-                        </div>
-                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Tổng số lớp</span>
-                                <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-chalkboard text-sm"></i></div>
-                            </div>
-                            <div class="text-2xl sm:text-3xl font-bold text-indigo-600" id="stat-total-classes">0</div>
-                            <p class="text-[11px] text-slate-500 mt-1">Khối 10, 11, 12</p>
-                        </div>
-                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Đúng giờ</span>
-                                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-user-check text-sm"></i></div>
-                            </div>
-                            <div class="text-2xl sm:text-3xl font-bold text-emerald-600" id="stat-ontime">0</div>
-                            <p class="text-[11px] text-emerald-600/80 mt-1 font-medium">Trước 07:00:00</p>
-                        </div>
-                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Đi muộn</span>
-                                <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-user-clock text-sm"></i></div>
-                            </div>
-                            <div class="text-2xl sm:text-3xl font-bold text-amber-600" id="stat-late">0</div>
-                            <p class="text-[11px] text-slate-500 mt-1">Sau 07:00:00</p>
-                        </div>
-                        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm col-span-2 lg:col-span-1">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Chưa đến</span>
-                                <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark text-sm"></i></div>
-                            </div>
-                            <div class="text-2xl sm:text-3xl font-bold text-rose-600" id="stat-absent">0</div>
-                            <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
-                                <div id="stat-rate-bar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Charts Row -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                                <div>
-                                    <h3 class="font-bold text-slate-900 text-base">Lưu lượng điểm danh theo khung giờ (6h30 - 7h15)</h3>
-                                    <p class="text-xs text-slate-500">Phân bố số lượt học sinh quét khuôn mặt qua cổng</p>
-                                </div>
-                                <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-blue-50 text-blue-700 px-3 py-1 rounded-full self-start">
-                                    <i class="fa-solid fa-bolt"></i> Real-time
-                                </span>
-                            </div>
-                            <div class="relative h-64 w-full">
-                                <canvas id="peakHourChart"></canvas>
-                            </div>
-                        </div>
-                        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col">
-                            <h3 class="font-bold text-slate-900 text-base mb-1">Tỷ lệ chuyên cần theo Khối</h3>
-                            <p class="text-xs text-slate-500 mb-4">So sánh Khối 10, Khối 11 và Khối 12</p>
-                            <div class="relative h-64 w-full flex-1">
-                                <canvas id="gradeRateChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Recent Logs -->
-                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                        <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex items-center gap-2.5">
-                                <span class="flex h-2.5 w-2.5 relative">
-                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                                </span>
-                                <h3 class="font-bold text-slate-900 text-base">Nhật ký điểm danh mới nhất</h3>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="switchTab('students')" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors">
-                                    <i class="fa-solid fa-upload mr-1"></i> Thêm bằng ảnh thẻ
-                                </button>
-                                <button onclick="simulateSingleScan()" class="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
-                                    <i class="fa-solid fa-bolt mr-1"></i> Quét thử 1 HS
-                                </button>
-                            </div>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-500 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-100">
-                                        <th class="px-5 py-3">Ảnh thẻ</th>
-                                        <th class="px-5 py-3">Họ và tên</th>
-                                        <th class="px-5 py-3">Lớp</th>
-                                        <th class="px-5 py-3">Giờ quét</th>
-                                        <th class="px-5 py-3">Độ tin cậy</th>
-                                        <th class="px-5 py-3">Trạng thái</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="dashboard-logs-body" class="divide-y divide-slate-100 text-sm"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ==================== TAB 2: CLASSES ==================== -->
-                <section id="tab-classes" class="hidden space-y-5">
-                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h3 class="font-bold text-slate-900 text-base">Quản lý Lớp học</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Thêm, sửa, xóa lớp và xem nhanh sĩ số từng lớp</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <select id="class-grade-filter" onchange="renderClassesGrid()" class="px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-                                <option value="ALL">Tất cả khối</option>
-                                <option value="10">Khối 10</option>
-                                <option value="11">Khối 11</option>
-                                <option value="12">Khối 12</option>
-                            </select>
-                            <button onclick="openClassModal()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition-colors">
-                                <i class="fa-solid fa-plus"></i> Thêm lớp mới
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="classes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
-                </section>
-
-                <!-- ==================== TAB 3: STUDENTS & ID PHOTO UPLOAD ==================== -->
-                <section id="tab-students" class="hidden space-y-5">
-                    <!-- Action Toolbar -->
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center justify-between">
-                        <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
-                            <div class="relative flex-1 max-w-sm">
-                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                                <input type="text" id="student-search" oninput="applyStudentFilters()" placeholder="Tìm tên hoặc mã học sinh..." class="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-                            </div>
-                            <select id="student-filter-grade" onchange="onStudentGradeFilterChange()" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
-                                <option value="ALL">Tất cả khối</option>
-                                <option value="10">Khối 10</option>
-                                <option value="11">Khối 11</option>
-                                <option value="12">Khối 12</option>
-                            </select>
-                            <select id="student-filter-class" onchange="applyStudentFilters()" class="px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
-                                <option value="ALL">Tất cả lớp</option>
-                            </select>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button onclick="openBatchImportModal()" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-colors">
-                                <i class="fa-solid fa-images"></i> Tải hàng loạt bằng Ảnh thẻ
-                            </button>
-                            <button onclick="openStudentModal()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition-colors">
-                                <i class="fa-solid fa-user-plus"></i> Thêm học sinh
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Students Table -->
-                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-500 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-100">
-                                        <th class="px-5 py-3.5">Ảnh thẻ</th>
-                                        <th class="px-5 py-3.5">Mã HS</th>
-                                        <th class="px-5 py-3.5">Họ và tên</th>
-                                        <th class="px-5 py-3.5">Lớp (Khối)</th>
-                                        <th class="px-5 py-3.5">Trạng thái hôm nay</th>
-                                        <th class="px-5 py-3.5">Giờ quét</th>
-                                        <th class="px-5 py-3.5 text-right">Thao tác</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="students-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-                            </table>
-                        </div>
-                        <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3">
-                            <p class="text-xs text-slate-500" id="pagination-info">Hiển thị 0 học sinh</p>
-                            <div class="flex items-center gap-1.5" id="pagination-controls"></div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ==================== TAB 4: AI SCANNER ==================== -->
-                <section id="tab-scanner" class="hidden space-y-6">
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="lg:col-span-2 bg-slate-900 rounded-2xl overflow-hidden shadow-xl border border-slate-800 flex flex-col">
-                            <div class="px-4 py-3 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                                <div class="flex items-center gap-2.5">
-                                    <span id="cam-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-                                    <span class="text-xs font-semibold text-white tracking-wide">AI CAMERA • CỔNG SỐ 01</span>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <button id="btn-toggle-cam" onclick="toggleWebcam()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium transition-colors flex items-center gap-1.5">
-                                        <i class="fa-solid fa-video"></i> <span>Bật Camera thật</span>
-                                    </button>
-                                    <button id="btn-auto-sim" onclick="toggleAutoSimulation()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm">
-                                        <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Mô phỏng quét tự động</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="relative aspect-video bg-slate-950 flex items-center justify-center overflow-hidden">
-                                <video id="webcam-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
-
-                                <div id="cam-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-800 via-slate-900 to-slate-950">
-                                    <img id="sim-preview-photo" src="" alt="" class="w-28 h-36 object-cover rounded-xl border-2 border-blue-400/50 shadow-2xl mb-3 hidden">
-                                    <div id="sim-default-icon" class="w-20 h-20 rounded-full bg-slate-800/80 border border-slate-700 flex items-center justify-center mb-3">
-                                        <i class="fa-solid fa-user-astronaut text-3xl text-blue-400/80"></i>
-                                    </div>
-                                    <p id="cam-status-text" class="text-sm font-medium text-slate-300">Chế độ chờ - Sẵn sàng nhận diện</p>
-                                    <p class="text-xs text-slate-500 mt-1 px-4 text-center">Bật Camera thật hoặc nhấn "Mô phỏng quét tự động" để trình diễn KHKT</p>
-                                </div>
-
-                                <div id="ai-bounding-box" class="relative z-10 w-48 h-56 sm:w-56 sm:h-64 pointer-events-none transition-all duration-300 opacity-40">
-                                    <div class="corner corner-tl"></div>
-                                    <div class="corner corner-tr"></div>
-                                    <div class="corner corner-bl"></div>
-                                    <div class="corner corner-br"></div>
-                                    <div id="scan-laser" class="scan-laser hidden"></div>
-                                    <div id="bbox-tag" class="hidden absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg flex items-center gap-1.5">
-                                        <i class="fa-solid fa-check-circle"></i>
-                                        <span id="bbox-confidence">99.2%</span>
-                                    </div>
-                                </div>
-
-                                <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-slate-300/80 pointer-events-none">
-                                    <span class="bg-slate-900/75 px-2.5 py-1 rounded-md border border-slate-700/50">MODEL: ArcFace-R50</span>
-                                    <span class="bg-slate-900/75 px-2.5 py-1 rounded-md border border-slate-700/50">FPS: 30 | LAT: 18ms</span>
-                                </div>
-                            </div>
-
-                            <div class="px-4 py-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                                    <input type="checkbox" id="sound-toggle" checked class="rounded text-blue-600 focus:ring-0">
-                                    <span><i class="fa-solid fa-volume-high text-blue-400 mr-1"></i> Âm thanh "Bíp" khi nhận diện</span>
-                                </label>
-                                <button onclick="simulateSingleScan()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors flex items-center gap-1.5">
-                                    <i class="fa-solid fa-bolt"></i> Quét thử 1 học sinh ngay
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Scan Result Card with Original ID Photo Comparison -->
-                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col overflow-hidden">
-                            <div class="p-4 border-b border-slate-100 bg-slate-50/50">
-                                <h3 class="font-bold text-slate-900 text-sm">Đối chiếu Ảnh thẻ gốc</h3>
-                                <p class="text-[11px] text-slate-500">Tự động cập nhật & gửi Zalo/App phụ huynh</p>
-                            </div>
-                            <div id="latest-scan-card" class="p-5 flex-1 flex flex-col items-center justify-center text-center">
-                                <div class="w-20 h-24 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3 border border-dashed border-slate-300">
-                                    <i class="fa-solid fa-id-card text-3xl"></i>
-                                </div>
-                                <p class="text-sm font-medium text-slate-600">Chưa có lượt quét mới</p>
-                                <p class="text-xs text-slate-400 mt-1">Ảnh thẻ học sinh sẽ hiện tại đây để đối chiếu</p>
-                            </div>
-                            <div class="p-4 border-t border-slate-100 bg-slate-50/50">
-                                <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Vừa điểm danh</h4>
-                                <div id="scanner-mini-history" class="space-y-2 max-h-44 overflow-y-auto pr-1"></div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ==================== TAB 5: REPORTS ==================== -->
-                <section id="tab-reports" class="hidden space-y-5">
-                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <h3 class="font-bold text-slate-900 text-base">Báo cáo chuyên cần theo Lớp & Ngày</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Xuất file CSV chuẩn UTF-8 mở trực tiếp bằng Excel không lỗi tiếng Việt</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2.5">
-                            <input type="date" id="report-date-picker" onchange="renderReports()" class="px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-                            <button onclick="exportCSV()" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition-colors">
-                                <i class="fa-solid fa-file-arrow-down"></i> Xuất CSV (Excel)
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-500 text-[11px] font-semibold uppercase tracking-wider border-b border-slate-100">
-                                        <th class="px-5 py-3.5">Lớp</th>
-                                        <th class="px-5 py-3.5">Khối</th>
-                                        <th class="px-5 py-3.5">GVCN</th>
-                                        <th class="px-5 py-3.5">Sĩ số</th>
-                                        <th class="px-5 py-3.5 text-emerald-600">Đúng giờ</th>
-                                        <th class="px-5 py-3.5 text-amber-600">Đi muộn</th>
-                                        <th class="px-5 py-3.5 text-rose-600">Chưa đến</th>
-                                        <th class="px-5 py-3.5">Tỷ lệ chuyên cần</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="reports-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-
-            </main>
         </div>
-    </div>
+    </header>
 
-    <!-- ==================== MODAL: ADD/EDIT CLASS ==================== -->
-    <div id="class-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 id="class-modal-title" class="font-bold text-slate-900">Thêm lớp mới</h3>
-                <button onclick="closeClassModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+    <main class="max-w-5xl mx-auto p-4 space-y-5">
+
+        <!-- Thống kê nhanh -->
+        <div class="grid grid-cols-3 gap-3">
+            <div class="bg-white rounded-xl p-4 shadow-sm border text-center">
+                <p class="text-xs text-slate-500">Tổng học sinh</p>
+                <p id="stat-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
             </div>
-            <form id="class-form" onsubmit="handleSaveClass(event)" class="p-5 space-y-4">
-                <input type="hidden" id="class-edit-id">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tên lớp *</label>
-                    <input type="text" id="class-name-input" required placeholder="VD: 12A1" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+            <div class="bg-white rounded-xl p-4 shadow-sm border text-center">
+                <p class="text-xs text-emerald-600 font-medium">Đã điểm danh</p>
+                <p id="stat-present" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-xl p-4 shadow-sm border text-center">
+                <p class="text-xs text-rose-600 font-medium">Chưa đến</p>
+                <p id="stat-absent" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+            </div>
+        </div>
+
+        <!-- Khu vực Camera & Đối chiếu -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2 bg-slate-900 rounded-xl overflow-hidden shadow-sm">
+                <div class="relative aspect-video flex items-center justify-center bg-slate-950">
+                    <video id="webcam" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                    <div id="cam-placeholder" class="text-center text-slate-400 p-4">
+                        <img id="sim-photo" src="" class="w-24 h-28 object-cover rounded-lg border-2 border-blue-400 mx-auto mb-2 hidden">
+                        <i id="sim-icon" class="fa-solid fa-user text-5xl text-slate-600 mb-2"></i>
+                        <p id="cam-status" class="text-sm text-slate-300">Sẵn sàng điểm danh</p>
+                    </div>
+                    <div id="scan-laser" class="scan-laser hidden"></div>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Khối *</label>
-                    <select id="class-grade-input" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white">
-                        <option value="10">Khối 10</option>
-                        <option value="11">Khối 11</option>
-                        <option value="12">Khối 12</option>
-                    </select>
+                <div class="p-3 flex flex-wrap gap-2 justify-center bg-slate-800">
+                    <button id="btn-cam" onclick="toggleCamera()" class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold">
+                        <i class="fa-solid fa-video mr-1"></i> Bật Camera
+                    </button>
+                    <button onclick="scanOne()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+                        <i class="fa-solid fa-bolt mr-1"></i> Quét thử 1 HS
+                    </button>
+                    <button id="btn-auto" onclick="toggleAuto()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+                        <i class="fa-solid fa-play mr-1"></i> Quét tự động
+                    </button>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Giáo viên chủ nhiệm</label>
-                    <input type="text" id="class-teacher-input" placeholder="VD: Cô Nguyễn Thị Lan" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+            </div>
+
+            <!-- Kết quả vừa quét -->
+            <div class="bg-white rounded-xl p-4 shadow-sm border flex flex-col items-center justify-center text-center">
+                <h2 class="text-xs font-bold text-slate-500 uppercase mb-3">Vừa điểm danh</h2>
+                <div id="last-scan" class="space-y-2">
+                    <div class="w-20 h-24 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center mx-auto text-slate-400">
+                        <i class="fa-solid fa-id-card text-2xl"></i>
+                    </div>
+                    <p class="text-xs text-slate-400">Chưa có lượt quét mới</p>
                 </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeClassModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
-                    <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm">Lưu lớp học</button>
-                </div>
+            </div>
+        </div>
+
+        <!-- Thêm học sinh -->
+        <div class="bg-white rounded-xl p-4 shadow-sm border">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h2 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-user-plus text-blue-600 mr-1"></i> Thêm học sinh</h2>
+                <button onclick="loadDemo()" class="text-xs font-semibold text-blue-600 hover:underline">
+                    + Tạo nhanh dữ liệu mẫu
+                </button>
+            </div>
+            <form onsubmit="addStudent(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-center">
+                <input id="in-code" required placeholder="Mã HS (VD: HS01)" class="px-3 py-2 text-sm border rounded-lg">
+                <input id="in-name" required placeholder="Họ và tên" class="px-3 py-2 text-sm border rounded-lg sm:col-span-2">
+                <input id="in-class" required placeholder="Lớp (VD: 12A1)" class="px-3 py-2 text-sm border rounded-lg">
+                <label class="px-3 py-2 text-xs font-medium border rounded-lg bg-slate-50 hover:bg-slate-100 text-center cursor-pointer truncate">
+                    <i class="fa-solid fa-image mr-1 text-slate-500"></i> <span id="file-label">Chọn ảnh thẻ</span>
+                    <input id="in-photo" type="file" accept="image/*" class="hidden" onchange="onPickPhoto(event)">
+                </label>
+                <button type="submit" class="sm:col-span-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+                    Lưu học sinh
+                </button>
             </form>
         </div>
-    </div>
 
-    <!-- ==================== MODAL: ADD/EDIT STUDENT WITH ID PHOTO ==================== -->
-    <div id="student-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-                <h3 id="student-modal-title" class="font-bold text-slate-900">Thêm học sinh bằng Ảnh thẻ</h3>
-                <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+        <!-- Danh sách học sinh & trạng thái điểm danh -->
+        <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+            <div class="px-4 py-3 border-b bg-slate-50 flex items-center justify-between">
+                <h2 class="font-bold text-sm text-slate-800">Danh sách học sinh hôm nay</h2>
+                <input id="search" oninput="render()" placeholder="Tìm tên hoặc mã..." class="px-2.5 py-1 text-xs border rounded-lg bg-white">
             </div>
-            <form id="student-form" onsubmit="handleSaveStudent(event)" class="p-5 overflow-y-auto space-y-5">
-                <input type="hidden" id="student-edit-id">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <!-- Left: Photo Upload & Webcam Capture -->
-                    <div class="space-y-3">
-                        <label class="block text-xs font-semibold text-slate-700">Ảnh thẻ học sinh (JPG/PNG) *</label>
-                        <div id="single-dropzone" class="relative border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center hover:border-blue-500 transition-colors bg-slate-50 cursor-pointer flex flex-col items-center justify-center min-h-[210px]">
-                            <img id="student-photo-preview" src="" alt="Preview" class="w-32 h-40 object-cover rounded-xl shadow-md hidden mb-2 border border-slate-200">
-                            <video id="capture-webcam-video" autoplay playsinline muted class="w-40 h-40 object-cover rounded-xl shadow-md hidden mb-2"></video>
-                            <div id="dropzone-placeholder" class="space-y-1.5">
-                                <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center mx-auto">
-                                    <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
-                                </div>
-                                <p class="text-xs font-semibold text-slate-700">Kéo thả ảnh thẻ vào đây</p>
-                                <p class="text-[11px] text-slate-400">hoặc nhấn để chọn file (tự động nén)</p>
-                            </div>
-                            <input type="file" id="student-photo-file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleSinglePhotoSelected(event)">
-                        </div>
-                        <div class="flex gap-2">
-                            <button type="button" onclick="document.getElementById('student-photo-file').click()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
-                                <i class="fa-solid fa-folder-open mr-1"></i> Chọn file ảnh
-                            </button>
-                            <button type="button" id="btn-capture-cam" onclick="toggleCaptureWebcam()" class="flex-1 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors">
-                                <i class="fa-solid fa-camera mr-1"></i> Chụp Webcam
-                            </button>
-                        </div>
-                        <button type="button" id="btn-snap-photo" onclick="snapPhotoFromWebcam()" class="hidden w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
-                            <i class="fa-solid fa-circle-dot mr-1"></i> Chụp ảnh ngay
-                        </button>
-                    </div>
-
-                    <!-- Right: Form Inputs -->
-                    <div class="space-y-3.5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Mã học sinh *</label>
-                            <input type="text" id="student-code-input" required placeholder="VD: HS001" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Họ và tên *</label>
-                            <input type="text" id="student-name-input" required placeholder="VD: Nguyễn Văn An" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Lớp học *</label>
-                            <select id="student-class-input" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white"></select>
-                        </div>
-                        <div class="bg-blue-50 rounded-xl p-3 text-[11px] text-blue-700 space-y-1">
-                            <p class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Lưu ý tối ưu:</p>
-                            <p>Ảnh thẻ sẽ tự động nén về kích thước 240×300px chuẩn JPG để lưu trữ cực nhanh trên cloud & trình duyệt.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-                    <button type="button" onclick="closeStudentModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Hủy</button>
-                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm">Lưu học sinh</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: BATCH IMPORT BY ID PHOTOS ==================== -->
-    <div id="batch-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-                <div>
-                    <h3 class="font-bold text-slate-900">Tải hàng loạt bằng Ảnh thẻ (Batch Import)</h3>
-                    <p class="text-xs text-slate-500">Quy ước đặt tên file: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-blue-600">Lop_MaHS_HoTen.jpg</code> (VD: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono">12A1_01_NguyenVanA.jpg</code>)</p>
-                </div>
-                <button onclick="closeBatchImportModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            <div class="p-5 overflow-y-auto space-y-4 flex-1">
-                <div id="batch-dropzone" class="border-2 border-dashed border-indigo-300 bg-indigo-50/40 rounded-2xl p-6 text-center cursor-pointer hover:border-indigo-500 transition-colors" onclick="document.getElementById('batch-files-input').click()">
-                    <div class="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-2">
-                        <i class="fa-solid fa-images text-xl"></i>
-                    </div>
-                    <p class="text-sm font-bold text-slate-800">Chọn hoặc kéo thả nhiều ảnh thẻ cùng lúc</p>
-                    <p class="text-xs text-slate-500 mt-1">Hệ thống tự động tách Lớp, Mã HS, Họ tên từ tên file và cho phép chỉnh sửa trước khi lưu</p>
-                    <input type="file" id="batch-files-input" multiple accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleBatchFilesSelected(event)">
-                </div>
-
-                <!-- Auto-create new classes banner -->
-                <div id="batch-new-classes-alert" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800">
-                    <div>
-                        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>
-                        Phát hiện lớp mới chưa có trong hệ thống: <strong id="batch-new-classes-list"></strong>
-                    </div>
-                    <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-                        <input type="checkbox" id="batch-autocreate-classes" checked class="rounded text-amber-600 focus:ring-0">
-                        <span>Tự động tạo lớp mới</span>
-                    </label>
-                </div>
-
-                <!-- Preview Table -->
-                <div id="batch-preview-container" class="hidden border border-slate-200 rounded-xl overflow-hidden">
-                    <div class="overflow-x-auto max-h-72">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead class="bg-slate-50 text-slate-500 font-semibold uppercase sticky top-0 border-b border-slate-200">
-                                <tr>
-                                    <th class="px-3 py-2.5">Ảnh</th>
-                                    <th class="px-3 py-2.5">Lớp</th>
-                                    <th class="px-3 py-2.5">Mã HS</th>
-                                    <th class="px-3 py-2.5">Họ và tên</th>
-                                    <th class="px-3 py-2.5 text-center">Xóa</th>
-                                </tr>
-                            </thead>
-                            <tbody id="batch-preview-body" class="divide-y divide-slate-100"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <div class="px-5 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
-                <span class="text-xs text-slate-500" id="batch-count-label">Chưa chọn ảnh nào</span>
-                <div class="flex gap-2">
-                    <button type="button" onclick="closeBatchImportModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200 rounded-xl">Hủy</button>
-                    <button type="button" id="btn-save-batch" onclick="saveBatchImport()" disabled class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl shadow-sm transition-colors">
-                        Lưu tất cả vào hệ thống
-                    </button>
-                </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b">
+                        <tr>
+                            <th class="px-4 py-2.5">Ảnh</th>
+                            <th class="px-4 py-2.5">Mã HS</th>
+                            <th class="px-4 py-2.5">Họ tên</th>
+                            <th class="px-4 py-2.5">Lớp</th>
+                            <th class="px-4 py-2.5">Giờ quét</th>
+                            <th class="px-4 py-2.5">Trạng thái</th>
+                            <th class="px-4 py-2.5 text-right">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body" class="divide-y"></tbody>
+                </table>
             </div>
         </div>
-    </div>
 
-    <!-- Main Application Script (Module for Firebase + Local Fallback) -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    </main>
 
-        // ============================================================
-        // 1. STATE & STORAGE CONFIGURATION
-        // ============================================================
-        const todayStr = new Date().toISOString().slice(0, 10);
-        let classes = [];
-        let students = [];
-        let attendanceLogs = []; // { id, studentId, studentCode, name, className, grade, photo, date, time, status, confidence }
+    <script>
+        const today = new Date().toISOString().slice(0, 10);
+        document.getElementById('today-label').textContent = new Date().toLocaleDateString('vi-VN');
 
-        let useCloud = false;
-        let db = null;
-        let appId = typeof __app_id !== 'undefined' ? __app_id : 'smartschool-attendance-app';
+        let students = JSON.parse(localStorage.getItem('khkt_students') || '[]');
+        let logs = JSON.parse(localStorage.getItem('khkt_logs') || '[]'); // { code, date, time, status }
+        let pickedPhoto = '';
+        let camStream = null;
+        let autoTimer = null;
 
-        // LocalStorage fallback keys
-        const LS_CLASSES = 'ss_classes_v1';
-        const LS_STUDENTS = 'ss_students_v1';
-        const LS_LOGS = 'ss_logs_v1';
-
-        // Pagination & Filter state
-        let filteredStudents = [];
-        let currentPage = 1;
-        const pageSize = 15;
-
-        // Temporary upload states
-        let currentSinglePhotoDataUrl = '';
-        let captureStream = null;
-        let scannerStream = null;
-        let autoSimInterval = null;
-        let batchItems = [];
-
-        // Charts
-        let peakChart = null;
-        let gradeChart = null;
-
-        // Default Avatar Generator (SVG Data URL)
-        function makeAvatarSvg(name = 'HS', bg = '#2563eb') {
-            const initials = name.trim().split(' ').slice(-2).map(w => w[0] || '').join('').toUpperCase() || 'HS';
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150" viewBox="0 0 120 150">
-                <rect width="120" height="150" fill="${bg}"/>
-                <circle cx="60" cy="52" r="24" fill="rgba(255,255,255,0.25)"/>
-                <text x="60" y="112" font-family="Inter,Arial,sans-serif" font-size="32" font-weight="700" fill="#fff" text-anchor="middle">${initials}</text>
-            </svg>`;
-            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        function save() {
+            localStorage.setItem('khkt_students', JSON.stringify(students));
+            localStorage.setItem('khkt_logs', JSON.stringify(logs));
         }
 
-        // Compress Image via Canvas (max 240x300, JPG 0.72)
-        function compressImageFile(file, maxW = 240, maxH = 300, quality = 0.72) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        let w = img.width, h = img.height;
-                        const ratio = Math.min(maxW / w, maxH / h, 1);
-                        w = Math.round(w * ratio);
-                        h = Math.round(h * ratio);
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, w, h);
-                        ctx.drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
-                    };
-                    img.onerror = reject;
-                    img.src = e.target.result;
+        function avatar(name) {
+            const c = (name || 'H').trim().split(' ').pop()[0].toUpperCase();
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(
+                `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100"><rect width="80" height="100" fill="#2563eb"/><text x="40" y="60" font-size="36" font-family="Arial" fill="white" text-anchor="middle">${c}</text></svg>`
+            );
+        }
+
+        function getTodayLog(code) {
+            return logs.find(l => l.date === today && l.code === code);
+        }
+
+        function onPickPhoto(e) {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            document.getElementById('file-label').textContent = f.name;
+            const r = new FileReader();
+            r.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = 160; c.height = 200;
+                    c.getContext('2d').drawImage(img, 0, 0, 160, 200);
+                    pickedPhoto = c.toDataURL('image/jpeg', 0.7);
                 };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
+                img.src = ev.target.result;
+            };
+            r.readAsDataURL(f);
         }
 
-        // ============================================================
-        // 2. CLOUD INITIALIZATION (WITH LOCAL FALLBACK)
-        // ============================================================
-        function setStorageBadge(mode) {
-            const el = document.getElementById('storage-status-badge');
-            if (mode === 'cloud') {
-                el.className = 'inline-flex items-center gap-1.5 text-emerald-400 font-medium';
-                el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Đã đồng bộ Cloud';
-            } else {
-                el.className = 'inline-flex items-center gap-1.5 text-blue-300 font-medium';
-                el.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span> Bộ nhớ trình duyệt';
-            }
-        }
-
-        function loadFromLocal() {
-            try {
-                classes = JSON.parse(localStorage.getItem(LS_CLASSES) || '[]');
-                students = JSON.parse(localStorage.getItem(LS_STUDENTS) || '[]');
-                attendanceLogs = JSON.parse(localStorage.getItem(LS_LOGS) || '[]');
-            } catch (e) {
-                classes = []; students = []; attendanceLogs = [];
-            }
-            refreshAllViews();
-        }
-
-        function saveToLocal() {
-            try {
-                localStorage.setItem(LS_CLASSES, JSON.stringify(classes));
-                localStorage.setItem(LS_STUDENTS, JSON.stringify(students));
-                localStorage.setItem(LS_LOGS, JSON.stringify(attendanceLogs));
-            } catch (e) {
-                console.warn('LocalStorage quota warning:', e);
-            }
-        }
-
-        async function initStorage() {
-            if (typeof __firebase_config !== 'undefined') {
-                try {
-                    const firebaseConfig = JSON.parse(__firebase_config);
-                    const app = initializeApp(firebaseConfig);
-                    db = getFirestore(app);
-                    const auth = getAuth(app);
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    useCloud = true;
-                    setStorageBadge('cloud');
-
-                    const classesCol = collection(db, 'artifacts', appId, 'public', 'data', 'classes');
-                    const studentsCol = collection(db, 'artifacts', appId, 'public', 'data', 'students');
-                    const logsCol = collection(db, 'artifacts', appId, 'public', 'data', 'attendance_logs');
-
-                    onSnapshot(classesCol, (snap) => {
-                        classes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                        classes.sort((a, b) => a.name.localeCompare(b.name));
-                        refreshAllViews();
-                    }, () => { useCloud = false; setStorageBadge('local'); loadFromLocal(); });
-
-                    onSnapshot(studentsCol, (snap) => {
-                        students = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                        students.sort((a, b) => (a.className || '').localeCompare(b.className || '') || (a.code || '').localeCompare(b.code || ''));
-                        refreshAllViews();
-                    }, () => {});
-
-                    onSnapshot(logsCol, (snap) => {
-                        attendanceLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                        attendanceLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-                        refreshAllViews();
-                    }, () => {});
-                    return;
-                } catch (err) {
-                    console.warn('Cloud init fallback to local:', err);
-                }
-            }
-            useCloud = false;
-            setStorageBadge('local');
-            loadFromLocal();
-        }
-
-        async function persistClass(cls) {
-            if (useCloud && db) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'classes', cls.id), cls);
-            } else {
-                const idx = classes.findIndex(c => c.id === cls.id);
-                if (idx >= 0) classes[idx] = cls; else classes.push(cls);
-                classes.sort((a, b) => a.name.localeCompare(b.name));
-                saveToLocal();
-                refreshAllViews();
-            }
-        }
-
-        async function removeClass(id) {
-            if (useCloud && db) {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'classes', id));
-            } else {
-                classes = classes.filter(c => c.id !== id);
-                saveToLocal();
-                refreshAllViews();
-            }
-        }
-
-        async function persistStudent(st) {
-            if (useCloud && db) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'students', st.id), st);
-            } else {
-                const idx = students.findIndex(s => s.id === st.id);
-                if (idx >= 0) students[idx] = st; else students.push(st);
-                saveToLocal();
-                refreshAllViews();
-            }
-        }
-
-        async function removeStudent(id) {
-            if (useCloud && db) {
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'students', id));
-            } else {
-                students = students.filter(s => s.id !== id);
-                saveToLocal();
-                refreshAllViews();
-            }
-        }
-
-        async function persistLog(log) {
-            if (useCloud && db) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance_logs', log.id), log);
-            } else {
-                attendanceLogs.unshift(log);
-                saveToLocal();
-                refreshAllViews();
-            }
-        }
-
-        // ============================================================
-        // 3. DEMO DATA GENERATOR
-        // ============================================================
-        window.loadDemoData = async function() {
-            const demoClasses = [
-                { id: 'cls_10A1', name: '10A1', grade: '10', teacher: 'Cô Trần Thị Mai' },
-                { id: 'cls_11A1', name: '11A1', grade: '11', teacher: 'Thầy Lê Hoàng Nam' },
-                { id: 'cls_12A1', name: '12A1', grade: '12', teacher: 'Cô Nguyễn Thu Hương' },
-                { id: 'cls_12A2', name: '12A2', grade: '12', teacher: 'Thầy Phạm Minh Đức' }
-            ];
-            for (const c of demoClasses) {
-                if (!classes.some(x => x.name === c.name)) await persistClass(c);
-            }
-
-            const demoStudents = [
-                { code: 'HS001', name: 'Nguyễn Văn An', className: '12A1', grade: '12', color: '#2563eb' },
-                { code: 'HS002', name: 'Trần Thị Bảo', className: '12A1', grade: '12', color: '#db2777' },
-                { code: 'HS003', name: 'Lê Minh Khang', className: '12A1', grade: '12', color: '#059669' },
-                { code: 'HS004', name: 'Phạm Ngọc Linh', className: '12A2', grade: '12', color: '#7c3aed' },
-                { code: 'HS005', name: 'Hoàng Gia Huy', className: '11A1', grade: '11', color: '#ea580c' },
-                { code: 'HS006', name: 'Vũ Thị Khánh Vy', className: '11A1', grade: '11', color: '#0891b2' },
-                { code: 'HS007', name: 'Đặng Quốc Tuấn', className: '10A1', grade: '10', color: '#4f46e5' },
-                { code: 'HS008', name: 'Bùi Phương Thảo', className: '10A1', grade: '10', color: '#be123c' }
-            ];
-
-            for (let i = 0; i < demoStudents.length; i++) {
-                const ds = demoStudents[i];
-                const id = `st_${ds.code}`;
-                if (!students.some(x => x.code === ds.code)) {
-                    await persistStudent({
-                        id,
-                        code: ds.code,
-                        name: ds.name,
-                        className: ds.className,
-                        grade: ds.grade,
-                        photo: makeAvatarSvg(ds.name, ds.color)
-                    });
-                }
-            }
-
-            // Seed a few attendance logs for today
-            const now = Date.now();
-            const sampleTimes = [
-                { code: 'HS001', time: '06:42:15', status: 'Đúng giờ' },
-                { code: 'HS002', time: '06:48:30', status: 'Đúng giờ' },
-                { code: 'HS005', time: '06:51:05', status: 'Đúng giờ' },
-                { code: 'HS007', time: '07:04:12', status: 'Đi muộn' }
-            ];
-            for (const item of sampleTimes) {
-                const st = students.find(s => s.code === item.code);
-                if (st && !attendanceLogs.some(l => l.date === todayStr && l.studentCode === st.code)) {
-                    await persistLog({
-                        id: `log_${todayStr}_${st.code}`,
-                        studentId: st.id,
-                        studentCode: st.code,
-                        name: st.name,
-                        className: st.className,
-                        grade: st.grade,
-                        photo: st.photo,
-                        date: todayStr,
-                        time: item.time,
-                        status: item.status,
-                        confidence: (98.2 + Math.random() * 1.6).toFixed(1),
-                        timestamp: now - Math.floor(Math.random() * 600000)
-                    });
-                }
-            }
-            showToast('Đã tạo dữ liệu mẫu', 'Đã thêm 4 lớp học, 8 học sinh kèm ảnh thẻ và nhật ký mẫu.', 'success');
-        };
-
-        // ============================================================
-        // 4. REFRESH & RENDER VIEWS
-        // ============================================================
-        function refreshAllViews() {
-            document.getElementById('badge-classes').textContent = classes.length;
-            document.getElementById('badge-students').textContent = students.length;
-            populateClassDropdowns();
-            updateDashboard();
-            renderClassesGrid();
-            applyStudentFilters();
-            renderReports();
-        }
-
-        function getTodayLogForStudent(studentCode) {
-            return attendanceLogs.find(l => l.date === todayStr && l.studentCode === studentCode);
-        }
-
-        function updateDashboard() {
-            const todayLogs = attendanceLogs.filter(l => l.date === todayStr);
-            const onTime = todayLogs.filter(l => l.status === 'Đúng giờ').length;
-            const late = todayLogs.filter(l => l.status === 'Đi muộn').length;
-            const present = onTime + late;
-            const absent = Math.max(0, students.length - present);
-            const rate = students.length ? Math.round((present / students.length) * 100) : 0;
-
-            document.getElementById('stat-total-students').textContent = students.length;
-            document.getElementById('stat-total-classes').textContent = classes.length;
-            document.getElementById('stat-ontime').textContent = onTime;
-            document.getElementById('stat-late').textContent = late;
-            document.getElementById('stat-absent').textContent = absent;
-            document.getElementById('stat-rate-bar').style.width = `${rate}%`;
-
-            // Dashboard Logs
-            const tbody = document.getElementById('dashboard-logs-body');
-            if (todayLogs.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-sm text-slate-400">Chưa có lượt điểm danh nào hôm nay. Hãy nhấn "Quét thử 1 HS" hoặc mở mục "Điểm danh AI".</td></tr>`;
-            } else {
-                tbody.innerHTML = todayLogs.slice(0, 8).map(l => {
-                    const badge = l.status === 'Đúng giờ'
-                        ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Đúng giờ</span>'
-                        : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Đi muộn</span>';
-                    return `<tr class="hover:bg-slate-50/80">
-                        <td class="px-5 py-2.5"><img src="${l.photo || makeAvatarSvg(l.name)}" class="w-9 h-11 rounded-lg object-cover border border-slate-200 shadow-sm"></td>
-                        <td class="px-5 py-2.5"><p class="font-semibold text-slate-900">${l.name}</p><p class="text-[11px] font-mono text-slate-500">${l.studentCode}</p></td>
-                        <td class="px-5 py-2.5 font-medium text-slate-700">${l.className}</td>
-                        <td class="px-5 py-2.5 font-mono text-xs text-slate-600">${l.time}</td>
-                        <td class="px-5 py-2.5 font-mono text-xs font-semibold text-emerald-600">${l.confidence || '99.1'}%</td>
-                        <td class="px-5 py-2.5">${badge}</td>
-                    </tr>`;
-                }).join('');
-            }
-            updateCharts(todayLogs);
-        }
-
-        function updateCharts(todayLogs) {
-            const labels = ['06:30', '06:35', '06:40', '06:45', '06:50', '06:55', '07:00', '07:05', '07:10', '07:15'];
-            const counts = new Array(labels.length).fill(0);
-            todayLogs.forEach(l => {
-                if (!l.time) return;
-                const [h, m] = l.time.split(':').map(Number);
-                const mins = h * 60 + m;
-                const idx = Math.min(labels.length - 1, Math.max(0, Math.floor((mins - (6 * 60 + 30)) / 5)));
-                counts[idx]++;
-            });
-
-            if (!peakChart) {
-                const ctx = document.getElementById('peakHourChart').getContext('2d');
-                peakChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels,
-                        datasets: [{
-                            label: 'Lượt học sinh điểm danh',
-                            data: counts,
-                            backgroundColor: 'rgba(37, 99, 235, 0.85)',
-                            borderRadius: 6
-                        }, {
-                            label: 'Đường xu hướng',
-                            data: counts,
-                            type: 'line',
-                            borderColor: '#0ea5e9',
-                            tension: 0.4,
-                            fill: false
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-                });
-            } else {
-                peakChart.data.datasets[0].data = counts;
-                peakChart.data.datasets[1].data = counts;
-                peakChart.update();
-            }
-
-            const grades = ['10', '11', '12'];
-            const rates = grades.map(g => {
-                const stInG = students.filter(s => s.grade === g);
-                if (!stInG.length) return 0;
-                const presentInG = stInG.filter(s => todayLogs.some(l => l.studentCode === s.code)).length;
-                return Math.round((presentInG / stInG.length) * 100);
-            });
-
-            if (!gradeChart) {
-                const ctx2 = document.getElementById('gradeRateChart').getContext('2d');
-                gradeChart = new Chart(ctx2, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Khối 10 (%)', 'Khối 11 (%)', 'Khối 12 (%)'],
-                        datasets: [{
-                            data: rates.some(r => r > 0) ? rates : [1, 1, 1],
-                            backgroundColor: ['#3b82f6', '#8b5cf6', '#10b981'],
-                            borderWidth: 0
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-                });
-            } else {
-                gradeChart.data.datasets[0].data = rates.some(r => r > 0) ? rates : [1, 1, 1];
-                gradeChart.update();
-            }
-        }
-
-        // ============================================================
-        // 5. CLASSES MANAGEMENT
-        // ============================================================
-        window.renderClassesGrid = function() {
-            const gFilter = document.getElementById('class-grade-filter').value;
-            const list = gFilter === 'ALL' ? classes : classes.filter(c => c.grade === gFilter);
-            const grid = document.getElementById('classes-grid');
-
-            if (list.length === 0) {
-                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 border border-dashed border-slate-300 text-center">
-                    <i class="fa-solid fa-chalkboard text-3xl text-slate-300 mb-2"></i>
-                    <p class="text-sm font-medium text-slate-600">Chưa có lớp học nào.</p>
-                    <p class="text-xs text-slate-400 mt-1">Nhấn "Thêm lớp mới" hoặc "Tạo dữ liệu mẫu (Demo)" ở thanh bên trái.</p>
-                </div>`;
-                return;
-            }
-
-            grid.innerHTML = list.map(c => {
-                const count = students.filter(s => s.className === c.name).length;
-                const present = students.filter(s => s.className === c.name && getTodayLogForStudent(s.code)).length;
-                return `<div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-start justify-between mb-3">
-                            <div>
-                                <span class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">Khối ${c.grade}</span>
-                                <h4 class="text-xl font-bold text-slate-900 mt-2">Lớp ${c.name}</h4>
-                            </div>
-                            <div class="flex gap-1">
-                                <button onclick="openClassModal('${c.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50" title="Sửa"><i class="fa-solid fa-pen text-xs"></i></button>
-                                <button onclick="deleteClassConfirm('${c.id}', '${c.name}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="Xóa"><i class="fa-solid fa-trash text-xs"></i></button>
-                            </div>
-                        </div>
-                        <p class="text-xs text-slate-500 mb-4"><i class="fa-solid fa-user-tie mr-1.5 text-slate-400"></i>${c.teacher || 'Chưa phân công GVCN'}</p>
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
-                        <div class="text-xs">
-                            <span class="font-bold text-slate-900">${present}/${count}</span>
-                            <span class="text-slate-500"> HS đã đến</span>
-                        </div>
-                        <button onclick="viewClassStudents('${c.name}')" class="text-xs font-semibold text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-colors">
-                            Xem HS <i class="fa-solid fa-arrow-right ml-1"></i>
-                        </button>
-                    </div>
-                </div>`;
-            }).join('');
-        };
-
-        window.openClassModal = function(editId = '') {
-            document.getElementById('class-edit-id').value = editId;
-            if (editId) {
-                const c = classes.find(x => x.id === editId);
-                if (!c) return;
-                document.getElementById('class-modal-title').textContent = 'Chỉnh sửa lớp học';
-                document.getElementById('class-name-input').value = c.name;
-                document.getElementById('class-grade-input').value = c.grade;
-                document.getElementById('class-teacher-input').value = c.teacher || '';
-            } else {
-                document.getElementById('class-modal-title').textContent = 'Thêm lớp mới';
-                document.getElementById('class-form').reset();
-            }
-            document.getElementById('class-modal').classList.remove('hidden');
-            document.getElementById('class-modal').classList.add('flex');
-        };
-
-        window.closeClassModal = function() {
-            document.getElementById('class-modal').classList.add('hidden');
-            document.getElementById('class-modal').classList.remove('flex');
-        };
-
-        window.handleSaveClass = async function(e) {
+        function addStudent(e) {
             e.preventDefault();
-            const editId = document.getElementById('class-edit-id').value;
-            const name = document.getElementById('class-name-input').value.trim().toUpperCase();
-            const grade = document.getElementById('class-grade-input').value;
-            const teacher = document.getElementById('class-teacher-input').value.trim();
-
-            const cls = {
-                id: editId || `cls_${name}_${Date.now().toString(36)}`,
-                name, grade, teacher
-            };
-            await persistClass(cls);
-            closeClassModal();
-            showToast('Thành công', `Đã lưu lớp ${name}.`, 'success');
-        };
-
-        window.deleteClassConfirm = async function(id, name) {
-            await removeClass(id);
-            showToast('Đã xóa lớp', `Đã xóa lớp ${name} khỏi hệ thống.`, 'info');
-        };
-
-        window.viewClassStudents = function(className) {
-            switchTab('students');
-            document.getElementById('student-filter-grade').value = 'ALL';
-            populateClassDropdowns();
-            document.getElementById('student-filter-class').value = className;
-            applyStudentFilters();
-        };
-
-        // ============================================================
-        // 6. STUDENTS MANAGEMENT & SINGLE ID PHOTO UPLOAD / WEBCAM
-        // ============================================================
-        function populateClassDropdowns() {
-            const gFilter = document.getElementById('student-filter-grade').value;
-            const filterSel = document.getElementById('student-filter-class');
-            const prevFilter = filterSel.value;
-            const opts = gFilter === 'ALL' ? classes : classes.filter(c => c.grade === gFilter);
-            filterSel.innerHTML = '<option value="ALL">Tất cả lớp</option>' + opts.map(c => `<option value="${c.name}">Lớp ${c.name}</option>`).join('');
-            if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
-
-            const modalSel = document.getElementById('student-class-input');
-            modalSel.innerHTML = classes.length
-                ? classes.map(c => `<option value="${c.name}">Lớp ${c.name} (Khối ${c.grade})</option>`).join('')
-                : '<option value="12A1">Lớp 12A1 (Mặc định)</option>';
+            const code = document.getElementById('in-code').value.trim().toUpperCase();
+            const name = document.getElementById('in-name').value.trim();
+            const className = document.getElementById('in-class').value.trim().toUpperCase();
+            if (students.some(s => s.code === code)) {
+                alert('Mã học sinh đã tồn tại!');
+                return;
+            }
+            students.push({ code, name, className, photo: pickedPhoto || avatar(name) });
+            pickedPhoto = '';
+            document.getElementById('file-label').textContent = 'Chọn ảnh thẻ';
+            e.target.reset();
+            save();
+            render();
         }
 
-        window.onStudentGradeFilterChange = function() {
-            populateClassDropdowns();
-            applyStudentFilters();
-        };
+        function delStudent(code) {
+            students = students.filter(s => s.code !== code);
+            logs = logs.filter(l => l.code !== code);
+            save();
+            render();
+        }
 
-        window.applyStudentFilters = function() {
-            const q = document.getElementById('student-search').value.trim().toLowerCase();
-            const g = document.getElementById('student-filter-grade').value;
-            const c = document.getElementById('student-filter-class').value;
-            filteredStudents = students.filter(s => {
-                const matchQ = !q || (s.name || '').toLowerCase().includes(q) || (s.code || '').toLowerCase().includes(q);
-                const matchG = g === 'ALL' || s.grade === g;
-                const matchC = c === 'ALL' || s.className === c;
-                return matchQ && matchG && matchC;
+        function loadDemo() {
+            const demo = [
+                { code: 'HS01', name: 'Nguyễn Văn An', className: '12A1' },
+                { code: 'HS02', name: 'Trần Thị Bình', className: '12A1' },
+                { code: 'HS03', name: 'Lê Minh Khang', className: '12A1' },
+                { code: 'HS04', name: 'Phạm Ngọc Linh', className: '12A2' },
+                { code: 'HS05', name: 'Hoàng Gia Huy', className: '11A1' }
+            ];
+            demo.forEach(d => {
+                if (!students.some(s => s.code === d.code)) {
+                    students.push({ ...d, photo: avatar(d.name) });
+                }
             });
-            currentPage = 1;
-            renderStudentsTable();
-        };
-
-        window.renderStudentsTable = function() {
-            const tbody = document.getElementById('students-table-body');
-            const total = filteredStudents.length;
-            const totalPages = Math.max(1, Math.ceil(total / pageSize));
-            if (currentPage > totalPages) currentPage = totalPages;
-            const start = (currentPage - 1) * pageSize;
-            const slice = filteredStudents.slice(start, start + pageSize);
-
-            if (slice.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-400">Chưa có học sinh nào. Hãy nhấn "Thêm học sinh", "Tải hàng loạt bằng Ảnh thẻ" hoặc "Tạo dữ liệu mẫu (Demo)".</td></tr>`;
-            } else {
-                tbody.innerHTML = slice.map(s => {
-                    const log = getTodayLogForStudent(s.code);
-                    const badge = log
-                        ? (log.status === 'Đúng giờ'
-                            ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Đúng giờ</span>'
-                            : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">Đi muộn</span>')
-                        : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">Chưa đến</span>';
-                    return `<tr class="hover:bg-slate-50/80">
-                        <td class="px-5 py-2.5"><img src="${s.photo || makeAvatarSvg(s.name)}" class="w-10 h-12 rounded-lg object-cover border border-slate-200 shadow-sm"></td>
-                        <td class="px-5 py-2.5 font-mono text-xs font-semibold text-blue-600">${s.code}</td>
-                        <td class="px-5 py-2.5 font-semibold text-slate-900">${s.name}</td>
-                        <td class="px-5 py-2.5 text-slate-600">Lớp ${s.className} <span class="text-xs text-slate-400">(K${s.grade})</span></td>
-                        <td class="px-5 py-2.5">${badge}</td>
-                        <td class="px-5 py-2.5 font-mono text-xs text-slate-500">${log ? log.time : '--:--:--'}</td>
-                        <td class="px-5 py-2.5 text-right space-x-1">
-                            <button onclick="openStudentModal('${s.id}')" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-blue-50" title="Sửa"><i class="fa-solid fa-pen text-xs"></i></button>
-                            <button onclick="deleteStudentConfirm('${s.id}', '${s.name}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="Xóa"><i class="fa-solid fa-trash text-xs"></i></button>
-                        </td>
-                    </tr>`;
-                }).join('');
-            }
-
-            document.getElementById('pagination-info').textContent = total === 0
-                ? 'Không có dữ liệu'
-                : `Hiển thị ${start + 1} - ${Math.min(start + pageSize, total)} / ${total} học sinh`;
-            document.getElementById('pagination-controls').innerHTML = `
-                <button onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border text-xs ${currentPage === 1 ? 'text-slate-300' : 'hover:bg-slate-100'}"><i class="fa-solid fa-chevron-left"></i></button>
-                <span class="px-2.5 text-xs font-semibold">Trang ${currentPage}/${totalPages}</span>
-                <button onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border text-xs ${currentPage === totalPages ? 'text-slate-300' : 'hover:bg-slate-100'}"><i class="fa-solid fa-chevron-right"></i></button>
-            `;
-        };
-
-        window.goToPage = (p) => { currentPage = p; renderStudentsTable(); };
-
-        window.openStudentModal = function(editId = '') {
-            stopCaptureWebcam();
-            document.getElementById('student-edit-id').value = editId;
-            const preview = document.getElementById('student-photo-preview');
-            const placeholder = document.getElementById('dropzone-placeholder');
-            if (editId) {
-                const s = students.find(x => x.id === editId);
-                if (!s) return;
-                document.getElementById('student-modal-title').textContent = 'Chỉnh sửa học sinh';
-                document.getElementById('student-code-input').value = s.code;
-                document.getElementById('student-name-input').value = s.name;
-                document.getElementById('student-class-input').value = s.className;
-                currentSinglePhotoDataUrl = s.photo || '';
-                if (currentSinglePhotoDataUrl) {
-                    preview.src = currentSinglePhotoDataUrl;
-                    preview.classList.remove('hidden');
-                    placeholder.classList.add('hidden');
-                }
-            } else {
-                document.getElementById('student-modal-title').textContent = 'Thêm học sinh bằng Ảnh thẻ';
-                document.getElementById('student-form').reset();
-                document.getElementById('student-code-input').value = `HS${String(students.length + 1).padStart(3, '0')}`;
-                currentSinglePhotoDataUrl = '';
-                preview.classList.add('hidden');
-                placeholder.classList.remove('hidden');
-            }
-            document.getElementById('student-modal').classList.remove('hidden');
-            document.getElementById('student-modal').classList.add('flex');
-        };
-
-        window.closeStudentModal = function() {
-            stopCaptureWebcam();
-            document.getElementById('student-modal').classList.add('hidden');
-            document.getElementById('student-modal').classList.remove('flex');
-        };
-
-        window.handleSinglePhotoSelected = async function(e) {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            currentSinglePhotoDataUrl = await compressImageFile(file);
-            const preview = document.getElementById('student-photo-preview');
-            preview.src = currentSinglePhotoDataUrl;
-            preview.classList.remove('hidden');
-            document.getElementById('dropzone-placeholder').classList.add('hidden');
-        };
-
-        function stopCaptureWebcam() {
-            if (captureStream) {
-                captureStream.getTracks().forEach(t => t.stop());
-                captureStream = null;
-            }
-            document.getElementById('capture-webcam-video').classList.add('hidden');
-            document.getElementById('btn-snap-photo').classList.add('hidden');
-            document.getElementById('btn-capture-cam').innerHTML = '<i class="fa-solid fa-camera mr-1"></i> Chụp Webcam';
+            save();
+            render();
         }
 
-        window.toggleCaptureWebcam = async function() {
-            const video = document.getElementById('capture-webcam-video');
-            if (captureStream) {
-                stopCaptureWebcam();
-                return;
-            }
-            try {
-                captureStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-                video.srcObject = captureStream;
-                video.classList.remove('hidden');
-                document.getElementById('student-photo-preview').classList.add('hidden');
-                document.getElementById('dropzone-placeholder').classList.add('hidden');
-                document.getElementById('btn-snap-photo').classList.remove('hidden');
-                document.getElementById('btn-capture-cam').innerHTML = '<i class="fa-solid fa-xmark mr-1"></i> Hủy Webcam';
-            } catch (e) {
-                showToast('Không mở được Webcam', 'Vui lòng cấp quyền camera hoặc chọn file ảnh JPG/PNG.', 'warning');
-            }
-        };
-
-        window.snapPhotoFromWebcam = function() {
-            const video = document.getElementById('capture-webcam-video');
-            const canvas = document.createElement('canvas');
-            canvas.width = 240; canvas.height = 300;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(video, 0, 0, 240, 300);
-            currentSinglePhotoDataUrl = canvas.toDataURL('image/jpeg', 0.78);
-            const preview = document.getElementById('student-photo-preview');
-            preview.src = currentSinglePhotoDataUrl;
-            preview.classList.remove('hidden');
-            stopCaptureWebcam();
-        };
-
-        window.handleSaveStudent = async function(e) {
-            e.preventDefault();
-            const editId = document.getElementById('student-edit-id').value;
-            const code = document.getElementById('student-code-input').value.trim().toUpperCase();
-            const name = document.getElementById('student-name-input').value.trim();
-            const className = document.getElementById('student-class-input').value;
-            const clsObj = classes.find(c => c.name === className);
-            const grade = clsObj ? clsObj.grade : (className.slice(0, 2) || '12');
-
-            if (!clsObj) {
-                await persistClass({ id: `cls_${className}`, name: className, grade, teacher: '' });
-            }
-
-            const st = {
-                id: editId || `st_${code}_${Date.now().toString(36)}`,
-                code, name, className, grade,
-                photo: currentSinglePhotoDataUrl || makeAvatarSvg(name)
-            };
-            await persistStudent(st);
-            closeStudentModal();
-            showToast('Lưu thành công', `Đã lưu học sinh ${name} (${className}).`, 'success');
-        };
-
-        window.deleteStudentConfirm = async function(id, name) {
-            await removeStudent(id);
-            showToast('Đã xóa', `Đã xóa học sinh ${name}.`, 'info');
-        };
-
-        // ============================================================
-        // 7. BATCH IMPORT BY ID PHOTOS (Lop_MaHS_HoTen.jpg)
-        // ============================================================
-        window.openBatchImportModal = function() {
-            batchItems = [];
-            renderBatchPreview();
-            document.getElementById('batch-modal').classList.remove('hidden');
-            document.getElementById('batch-modal').classList.add('flex');
-        };
-
-        window.closeBatchImportModal = function() {
-            document.getElementById('batch-modal').classList.add('hidden');
-            document.getElementById('batch-modal').classList.remove('flex');
-        };
-
-        function parseFilename(filename) {
-            const base = filename.replace(/\.[^/.]+$/, '');
-            const parts = base.split('_');
-            if (parts.length >= 3) {
-                const className = parts[0].trim().toUpperCase();
-                const code = parts[1].trim().toUpperCase();
-                const rawName = parts.slice(2).join(' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
-                return { className, code, name: rawName };
-            }
-            return {
-                className: classes[0]?.name || '12A1',
-                code: `HS${Math.floor(100 + Math.random() * 899)}`,
-                name: base.replace(/[_-]/g, ' ')
-            };
-        }
-
-        window.handleBatchFilesSelected = async function(e) {
-            const files = Array.from(e.target.files || []);
-            if (!files.length) return;
-            for (const f of files) {
-                const info = parseFilename(f.name);
-                const photo = await compressImageFile(f);
-                batchItems.push({ ...info, photo });
-            }
-            e.target.value = '';
-            renderBatchPreview();
-        };
-
-        window.renderBatchPreview = function() {
-            const container = document.getElementById('batch-preview-container');
-            const tbody = document.getElementById('batch-preview-body');
-            const alertBox = document.getElementById('batch-new-classes-alert');
-            const saveBtn = document.getElementById('btn-save-batch');
-            const countLabel = document.getElementById('batch-count-label');
-
-            if (batchItems.length === 0) {
-                container.classList.add('hidden');
-                alertBox.classList.add('hidden');
-                saveBtn.disabled = true;
-                countLabel.textContent = 'Chưa chọn ảnh nào';
-                return;
-            }
-
-            container.classList.remove('hidden');
-            saveBtn.disabled = false;
-            countLabel.textContent = `Đã chuẩn bị ${batchItems.length} học sinh`;
-
-            const missingClasses = [...new Set(batchItems.map(i => i.className).filter(cn => cn && !classes.some(c => c.name === cn)))];
-            if (missingClasses.length) {
-                alertBox.classList.remove('hidden');
-                document.getElementById('batch-new-classes-list').textContent = missingClasses.join(', ');
-            } else {
-                alertBox.classList.add('hidden');
-            }
-
-            tbody.innerHTML = batchItems.map((item, idx) => `
-                <tr>
-                    <td class="px-3 py-2"><img src="${item.photo}" class="w-9 h-11 rounded object-cover border"></td>
-                    <td class="px-3 py-2"><input value="${item.className}" onchange="batchItems[${idx}].className=this.value.toUpperCase(); renderBatchPreview()" class="w-20 px-2 py-1 border rounded-lg text-xs"></td>
-                    <td class="px-3 py-2"><input value="${item.code}" onchange="batchItems[${idx}].code=this.value.toUpperCase()" class="w-24 px-2 py-1 border rounded-lg text-xs font-mono"></td>
-                    <td class="px-3 py-2"><input value="${item.name}" onchange="batchItems[${idx}].name=this.value" class="w-full min-w-[140px] px-2 py-1 border rounded-lg text-xs"></td>
-                    <td class="px-3 py-2 text-center"><button onclick="batchItems.splice(${idx},1); renderBatchPreview()" class="text-rose-500 hover:bg-rose-50 p-1 rounded"><i class="fa-solid fa-trash"></i></button></td>
-                </tr>
-            `).join('');
-        };
-
-        window.saveBatchImport = async function() {
-            const autoCreate = document.getElementById('batch-autocreate-classes').checked;
-            let added = 0;
-            for (const item of batchItems) {
-                const className = item.className.trim().toUpperCase();
-                const grade = ['10', '11', '12'].includes(className.slice(0, 2)) ? className.slice(0, 2) : '12';
-                if (autoCreate && !classes.some(c => c.name === className)) {
-                    await persistClass({ id: `cls_${className}`, name: className, grade, teacher: '' });
-                }
-                await persistStudent({
-                    id: `st_${item.code}_${Date.now().toString(36)}_${added}`,
-                    code: item.code,
-                    name: item.name,
-                    className,
-                    grade,
-                    photo: item.photo
-                });
-                added++;
-            }
-            closeBatchImportModal();
-            showToast('Tải hàng loạt thành công', `Đã thêm ${added} học sinh kèm ảnh thẻ vào hệ thống.`, 'success');
-        };
-
-        // ============================================================
-        // 8. LIVE AI SCANNER
-        // ============================================================
-        function playBeep(isSuccess = true) {
-            if (!document.getElementById('sound-toggle').checked) return;
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(isSuccess ? 1046.5 : 587.33, ctx.currentTime);
-                gain.gain.setValueAtTime(0.08, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-                osc.connect(gain); gain.connect(ctx.destination);
-                osc.start(); osc.stop(ctx.currentTime + 0.18);
-            } catch (e) {}
-        }
-
-        window.toggleWebcam = async function() {
-            const video = document.getElementById('webcam-video');
-            const placeholder = document.getElementById('cam-placeholder');
-            const btn = document.getElementById('btn-toggle-cam');
-            const laser = document.getElementById('scan-laser');
-            const bbox = document.getElementById('ai-bounding-box');
-            const ind = document.getElementById('cam-indicator');
-
-            if (scannerStream) {
-                scannerStream.getTracks().forEach(t => t.stop());
-                scannerStream = null;
-                video.classList.add('hidden');
-                placeholder.classList.remove('hidden');
-                laser.classList.add('hidden');
-                bbox.classList.add('opacity-40');
-                ind.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
-                btn.innerHTML = '<i class="fa-solid fa-video"></i> <span>Bật Camera thật</span>';
-                return;
-            }
-            try {
-                scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-                video.srcObject = scannerStream;
-                video.classList.remove('hidden');
-                placeholder.classList.add('hidden');
-                laser.classList.remove('hidden');
-                bbox.classList.remove('opacity-40');
-                ind.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
-                btn.innerHTML = '<i class="fa-solid fa-video-slash text-rose-400"></i> <span>Tắt Camera</span>';
-            } catch (e) {
-                showToast('Không thể mở Camera', 'Hãy sử dụng chế độ Mô phỏng quét tự động để trình diễn.', 'warning');
-            }
-        };
-
-        window.toggleAutoSimulation = function() {
-            const btn = document.getElementById('btn-auto-sim');
-            const laser = document.getElementById('scan-laser');
-            const bbox = document.getElementById('ai-bounding-box');
-            const ind = document.getElementById('cam-indicator');
-            if (autoSimInterval) {
-                clearInterval(autoSimInterval);
-                autoSimInterval = null;
-                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Mô phỏng quét tự động</span>';
-                btn.classList.replace('bg-rose-600', 'bg-blue-600');
-                if (!scannerStream) { laser.classList.add('hidden'); bbox.classList.add('opacity-40'); ind.className = 'w-2.5 h-2.5 rounded-full bg-slate-500'; }
-            } else {
-                if (students.length === 0) {
-                    showToast('Chưa có học sinh', 'Hãy nhấn "Tạo dữ liệu mẫu (Demo)" hoặc thêm học sinh trước khi quét.', 'warning');
-                    return;
-                }
-                laser.classList.remove('hidden');
-                bbox.classList.remove('opacity-40');
-                ind.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
-                btn.innerHTML = '<i class="fa-solid fa-stop"></i> <span>Dừng mô phỏng</span>';
-                btn.classList.replace('bg-blue-600', 'bg-rose-600');
-                simulateSingleScan();
-                autoSimInterval = setInterval(simulateSingleScan, 3400);
-            }
-        };
-
-        window.simulateSingleScan = async function() {
-            if (students.length === 0) {
-                showToast('Chưa có học sinh', 'Vui lòng thêm học sinh hoặc nhấn "Tạo dữ liệu mẫu (Demo)".', 'warning');
-                return;
-            }
-            const absentPool = students.filter(s => !getTodayLogForStudent(s.code));
-            const st = absentPool.length ? absentPool[Math.floor(Math.random() * absentPool.length)] : students[Math.floor(Math.random() * students.length)];
-            const timeStr = new Date().toTimeString().split(' ')[0];
-            const isLate = Math.random() > 0.78;
-            const status = isLate ? 'Đi muộn' : 'Đúng giờ';
-            const confidence = (98.0 + Math.random() * 1.9).toFixed(1);
-
-            const log = {
-                id: `log_${todayStr}_${st.code}`,
-                studentId: st.id,
-                studentCode: st.code,
-                name: st.name,
-                className: st.className,
-                grade: st.grade,
-                photo: st.photo || makeAvatarSvg(st.name),
-                date: todayStr,
-                time: timeStr,
-                status,
-                confidence,
-                timestamp: Date.now()
-            };
-            await persistLog(log);
-
-            // Update scanner UI
-            const simPhoto = document.getElementById('sim-preview-photo');
-            const simIcon = document.getElementById('sim-default-icon');
-            if (!scannerStream) {
-                simPhoto.src = log.photo;
-                simPhoto.classList.remove('hidden');
-                simIcon.classList.add('hidden');
-                document.getElementById('cam-status-text').textContent = `Đã nhận diện: ${st.name} (${st.className})`;
-            }
-            const bbox = document.getElementById('ai-bounding-box');
-            bbox.classList.remove('opacity-40', 'bounding-success', 'bounding-late');
-            bbox.classList.add(isLate ? 'bounding-late' : 'bounding-success');
-            const tag = document.getElementById('bbox-tag');
-            tag.className = `absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap ${isLate ? 'bg-amber-500' : 'bg-emerald-500'} text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg flex items-center gap-1.5`;
-            document.getElementById('bbox-confidence').textContent = `${confidence}% • ${status}`;
-            tag.classList.remove('hidden');
-
-            document.getElementById('latest-scan-card').innerHTML = `
-                <img src="${log.photo}" class="w-24 h-30 object-cover rounded-xl shadow-md border-2 ${isLate ? 'border-amber-400' : 'border-emerald-400'} mb-3">
-                <h4 class="text-base font-bold text-slate-900">${st.name}</h4>
-                <p class="text-xs font-mono text-blue-600 font-semibold">${st.code} • Lớp ${st.className}</p>
-                <span class="mt-2 inline-flex px-3 py-1 rounded-full text-xs font-bold ${isLate ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${status} • ${timeStr}</span>
-                <p class="mt-3 text-[11px] text-blue-600 font-medium"><i class="fa-solid fa-check-double"></i> Đã gửi thông báo Zalo/App</p>
-            `;
-
-            const mini = document.getElementById('scanner-mini-history');
-            mini.innerHTML = attendanceLogs.filter(l => l.date === todayStr).slice(0, 5).map(l => `
-                <div class="flex items-center gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-100 text-xs">
-                    <img src="${l.photo || makeAvatarSvg(l.name)}" class="w-7 h-9 rounded object-cover border">
-                    <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-slate-800 truncate">${l.name}</p>
-                        <p class="text-[10px] text-slate-500">${l.className} • ${l.time}</p>
-                    </div>
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${l.status === 'Đúng giờ' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${l.status}</span>
+        function resetToday() {
+            if (!confirm('Xóa toàn bộ lượt điểm danh hôm nay?')) return;
+            logs = logs.filter(l => l.date !== today);
+            document.getElementById('last-scan').innerHTML = `
+                <div class="w-20 h-24 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center mx-auto text-slate-400">
+                    <i class="fa-solid fa-id-card text-2xl"></i>
                 </div>
-            `).join('');
+                <p class="text-xs text-slate-400">Chưa có lượt quét mới</p>`;
+            save();
+            render();
+        }
 
-            playBeep(!isLate);
-            showToast('Đã gửi thông báo Zalo/App cho phụ huynh', `${st.name} (${st.className}) điểm danh lúc ${timeStr} - ${status}.`, isLate ? 'warning' : 'success');
-        };
-
-        // ============================================================
-        // 9. REPORTS & UTF-8 CSV EXPORT
-        // ============================================================
-        window.renderReports = function() {
-            const pickedDate = document.getElementById('report-date-picker').value || todayStr;
-            const dateLogs = attendanceLogs.filter(l => l.date === pickedDate);
-            const tbody = document.getElementById('reports-table-body');
-
-            if (classes.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="px-5 py-8 text-center text-sm text-slate-400">Chưa có dữ liệu lớp học để thống kê.</td></tr>`;
+        async function toggleCamera() {
+            const video = document.getElementById('webcam');
+            const ph = document.getElementById('cam-placeholder');
+            const laser = document.getElementById('scan-laser');
+            const btn = document.getElementById('btn-cam');
+            if (camStream) {
+                camStream.getTracks().forEach(t => t.stop());
+                camStream = null;
+                video.classList.add('hidden');
+                ph.classList.remove('hidden');
+                laser.classList.add('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-video mr-1"></i> Bật Camera';
                 return;
             }
-            tbody.innerHTML = classes.map(c => {
-                const stList = students.filter(s => s.className === c.name);
-                const onTime = stList.filter(s => dateLogs.some(l => l.studentCode === s.code && l.status === 'Đúng giờ')).length;
-                const late = stList.filter(s => dateLogs.some(l => l.studentCode === s.code && l.status === 'Đi muộn')).length;
-                const absent = stList.length - onTime - late;
-                const rate = stList.length ? (((onTime + late) / stList.length) * 100).toFixed(1) : '0.0';
-                return `<tr class="hover:bg-slate-50/80">
-                    <td class="px-5 py-3 font-bold text-slate-900">${c.name}</td>
-                    <td class="px-5 py-3 text-slate-600">Khối ${c.grade}</td>
-                    <td class="px-5 py-3 text-slate-500 text-xs">${c.teacher || '--'}</td>
-                    <td class="px-5 py-3 font-medium">${stList.length}</td>
-                    <td class="px-5 py-3 font-semibold text-emerald-600">${onTime}</td>
-                    <td class="px-5 py-3 font-semibold text-amber-600">${late}</td>
-                    <td class="px-5 py-3 font-semibold text-rose-600">${absent}</td>
-                    <td class="px-5 py-3 font-semibold text-blue-600">${rate}%</td>
-                </tr>`;
-            }).join('');
-        };
+            try {
+                camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                video.srcObject = camStream;
+                video.classList.remove('hidden');
+                ph.classList.add('hidden');
+                laser.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-video-slash mr-1"></i> Tắt Camera';
+            } catch {
+                alert('Không mở được camera. Bạn có thể bấm "Quét thử 1 HS".');
+            }
+        }
 
-        window.exportCSV = function() {
-            const pickedDate = document.getElementById('report-date-picker').value || todayStr;
-            const dateLogs = attendanceLogs.filter(l => l.date === pickedDate);
-            const headers = ['Mã HS', 'Họ và tên', 'Khối', 'Lớp', 'Ngày', 'Trạng thái', 'Giờ quét'];
+        function toggleAuto() {
+            const btn = document.getElementById('btn-auto');
+            if (autoTimer) {
+                clearInterval(autoTimer);
+                autoTimer = null;
+                btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> Quét tự động';
+                btn.classList.replace('bg-rose-600', 'bg-indigo-600');
+            } else {
+                if (!students.length) return alert('Chưa có học sinh! Hãy bấm "+ Tạo nhanh dữ liệu mẫu".');
+                btn.innerHTML = '<i class="fa-solid fa-stop mr-1"></i> Dừng';
+                btn.classList.replace('bg-indigo-600', 'bg-rose-600');
+                scanOne();
+                autoTimer = setInterval(scanOne, 2500);
+            }
+        }
+
+        function scanOne() {
+            if (!students.length) return alert('Chưa có học sinh! Hãy bấm "+ Tạo nhanh dữ liệu mẫu".');
+            const pool = students.filter(s => !getTodayLog(s.code));
+            const st = pool.length ? pool[Math.floor(Math.random() * pool.length)] : students[Math.floor(Math.random() * students.length)];
+            const time = new Date().toTimeString().slice(0, 8);
+            const status = Math.random() > 0.8 ? 'Đi muộn' : 'Đúng giờ';
+
+            logs = logs.filter(l => !(l.date === today && l.code === st.code));
+            logs.unshift({ code: st.code, date: today, time, status });
+
+            if (!camStream) {
+                document.getElementById('sim-photo').src = st.photo;
+                document.getElementById('sim-photo').classList.remove('hidden');
+                document.getElementById('sim-icon').classList.add('hidden');
+                document.getElementById('cam-status').textContent = `Đã nhận diện: ${st.name} (${st.className})`;
+            }
+            document.getElementById('last-scan').innerHTML = `
+                <img src="${st.photo}" class="w-20 h-24 object-cover rounded-lg border-2 ${status === 'Đúng giờ' ? 'border-emerald-500' : 'border-amber-500'} mx-auto">
+                <p class="font-bold text-sm text-slate-900">${st.name}</p>
+                <p class="text-xs text-slate-500">${st.code} • ${st.className}</p>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${status === 'Đúng giờ' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${status} (${time})</span>
+            `;
+            save();
+            render();
+        }
+
+        function exportCSV() {
+            const headers = ['Mã HS', 'Họ và tên', 'Lớp', 'Ngày', 'Giờ quét', 'Trạng thái'];
             const rows = students.map(s => {
-                const l = dateLogs.find(x => x.studentCode === s.code);
-                return [s.code, `"${s.name}"`, s.grade, s.className, pickedDate, `"${l ? l.status : 'Chưa đến'}"`, l ? l.time : '--:--:--'];
+                const l = getTodayLog(s.code);
+                return [s.code, `"${s.name}"`, s.className, today, l ? l.time : '--', `"${l ? l.status : 'Chưa đến'}"`];
             });
             const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url;
-            a.download = `Bao_Cao_Diem_Danh_${pickedDate}.csv`;
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+            a.download = `diem-danh-${today}.csv`;
             a.click();
-            URL.revokeObjectURL(url);
-            showToast('Xuất báo cáo thành công', `Đã tải xuống Bao_Cao_Diem_Danh_${pickedDate}.csv chuẩn UTF-8.`, 'success');
-        };
-
-        // ============================================================
-        // 10. UI HELPERS (TABS, SIDEBAR, TOAST, DRAG&DROP)
-        // ============================================================
-        const tabMeta = {
-            dashboard: { title: 'Dashboard Tổng quan', sub: 'Giám sát điểm danh khuôn mặt AI thời gian thực' },
-            classes: { title: 'Quản lý Lớp học', sub: 'Thêm, sửa, xóa lớp và xem nhanh danh sách học sinh' },
-            students: { title: 'Học sinh & Ảnh thẻ', sub: 'Tải lên từng ảnh thẻ, chụp Webcam hoặc nhập hàng loạt theo tên file' },
-            scanner: { title: 'Điểm danh Khuôn mặt AI', sub: 'Đối chiếu ảnh thẻ gốc và gửi thông báo phụ huynh tức thì' },
-            reports: { title: 'Báo cáo & Xuất CSV', sub: 'Thống kê chuyên cần theo lớp/ngày chuẩn Excel UTF-8' }
-        };
-
-        window.switchTab = function(tabId) {
-            ['dashboard', 'classes', 'students', 'scanner', 'reports'].forEach(id => {
-                document.getElementById(`tab-${id}`).classList.add('hidden');
-                document.getElementById(`nav-${id}`).className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-slate-800 hover:text-white';
-            });
-            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-            document.getElementById(`nav-${tabId}`).className = 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all bg-blue-600 text-white shadow-md shadow-blue-600/20';
-            document.getElementById('page-title').textContent = tabMeta[tabId].title;
-            document.getElementById('page-subtitle').textContent = tabMeta[tabId].sub;
-            if (window.innerWidth < 1024) {
-                document.getElementById('sidebar').classList.add('-translate-x-full');
-                document.getElementById('sidebar-overlay').classList.add('hidden');
-            }
-        };
-
-        window.toggleSidebar = function() {
-            document.getElementById('sidebar').classList.toggle('-translate-x-full');
-            document.getElementById('sidebar-overlay').classList.toggle('hidden');
-        };
-
-        window.showToast = function(title, message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const div = document.createElement('div');
-            const border = type === 'warning' ? 'border-amber-500' : type === 'info' ? 'border-blue-500' : 'border-emerald-500';
-            div.className = `pointer-events-auto toast-enter flex items-start gap-3 p-3.5 rounded-xl border-l-4 shadow-lg bg-white border border-slate-100 ${border}`;
-            div.innerHTML = `<div class="mt-0.5 text-base"><i class="fa-solid ${type === 'warning' ? 'fa-triangle-exclamation text-amber-500' : type === 'info' ? 'fa-circle-info text-blue-500' : 'fa-paper-plane text-emerald-500'}"></i></div>
-                <div class="flex-1 min-w-0"><p class="text-xs font-bold text-slate-900">${title}</p><p class="text-[11px] text-slate-600 mt-0.5">${message}</p></div>`;
-            container.appendChild(div);
-            setTimeout(() => { div.classList.add('toast-exit'); setTimeout(() => div.remove(), 300); }, 3500);
-        };
-
-        // Drag & Drop handlers
-        function setupDropzone(elId, onFiles) {
-            const el = document.getElementById(elId);
-            if (!el) return;
-            el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('dropzone-active'); });
-            el.addEventListener('dragleave', () => el.classList.remove('dropzone-active'));
-            el.addEventListener('drop', e => {
-                e.preventDefault();
-                el.classList.remove('dropzone-active');
-                if (e.dataTransfer.files?.length) onFiles(e.dataTransfer.files);
-            });
         }
 
-        // Boot
-        window.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('sidebar-date').textContent = new Date().toLocaleDateString('vi-VN');
-            document.getElementById('report-date-picker').value = todayStr;
-            setInterval(() => {
-                document.getElementById('live-clock').textContent = new Date().toLocaleTimeString('vi-VN', { hour12: false });
-            }, 1000);
+        function render() {
+            const q = document.getElementById('search').value.trim().toLowerCase();
+            const presentCount = students.filter(s => getTodayLog(s.code)).length;
+            document.getElementById('stat-total').textContent = students.length;
+            document.getElementById('stat-present').textContent = presentCount;
+            document.getElementById('stat-absent').textContent = Math.max(0, students.length - presentCount);
 
-            setupDropzone('single-dropzone', async (files) => {
-                currentSinglePhotoDataUrl = await compressImageFile(files[0]);
-                const p = document.getElementById('student-photo-preview');
-                p.src = currentSinglePhotoDataUrl;
-                p.classList.remove('hidden');
-                document.getElementById('dropzone-placeholder').classList.add('hidden');
-            });
-            document.getElementById('single-dropzone').addEventListener('click', () => {
-                if (!captureStream) document.getElementById('student-photo-file').click();
-            });
+            const list = students.filter(s => !q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
+            const tbody = document.getElementById('table-body');
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-xs text-slate-400">Chưa có học sinh nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(s => {
+                const l = getTodayLog(s.code);
+                const badge = l
+                    ? (l.status === 'Đúng giờ'
+                        ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Đúng giờ</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Đi muộn</span>')
+                    : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Chưa đến</span>';
+                return `<tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2"><img src="${s.photo}" class="w-8 h-10 object-cover rounded border"></td>
+                    <td class="px-4 py-2 font-mono text-xs">${s.code}</td>
+                    <td class="px-4 py-2 font-medium">${s.name}</td>
+                    <td class="px-4 py-2">${s.className}</td>
+                    <td class="px-4 py-2 font-mono text-xs text-slate-500">${l ? l.time : '--'}</td>
+                    <td class="px-4 py-2">${badge}</td>
+                    <td class="px-4 py-2 text-right"><button onclick="delStudent('${s.code}')" class="text-rose-500 hover:bg-rose-50 p-1.5 rounded"><i class="fa-solid fa-trash text-xs"></i></button></td>
+                </tr>`;
+            }).join('');
+        }
 
-            setupDropzone('batch-dropzone', async (files) => {
-                for (const f of Array.from(files)) {
-                    const info = parseFilename(f.name);
-                    const photo = await compressImageFile(f);
-                    batchItems.push({ ...info, photo });
-                }
-                renderBatchPreview();
-            });
-
-            initStorage();
-        });
+        render();
     </script>
 </body>
 </html>
