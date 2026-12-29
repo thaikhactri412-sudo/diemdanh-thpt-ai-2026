@@ -6,6 +6,7 @@
     <title>Điểm danh AI - Dự án KHKT</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
     <style>
         @keyframes scanLine {
             0% { top: 8%; opacity: 0.3; }
@@ -21,7 +22,6 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen">
 
-    <!-- Header -->
     <header class="bg-slate-900 text-white px-4 py-3 shadow">
         <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -43,7 +43,6 @@
 
     <main class="max-w-5xl mx-auto p-4 space-y-5">
 
-        <!-- Thống kê nhanh -->
         <div class="grid grid-cols-3 gap-3">
             <div class="bg-white rounded-xl p-4 shadow-sm border text-center">
                 <p class="text-xs text-slate-500">Tổng học sinh</p>
@@ -59,11 +58,11 @@
             </div>
         </div>
 
-        <!-- Khu vực Camera & Đối chiếu -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="md:col-span-2 bg-slate-900 rounded-xl overflow-hidden shadow-sm">
                 <div class="relative aspect-video flex items-center justify-center bg-slate-950">
                     <video id="webcam" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                    <canvas id="overlay" class="absolute inset-0 w-full h-full pointer-events-none hidden"></canvas>
                     <div id="cam-placeholder" class="text-center text-slate-400 p-4">
                         <img id="sim-photo" src="" class="w-24 h-28 object-cover rounded-lg border-2 border-blue-400 mx-auto mb-2 hidden">
                         <i id="sim-icon" class="fa-solid fa-user text-5xl text-slate-600 mb-2"></i>
@@ -75,6 +74,9 @@
                     <button id="btn-cam" onclick="toggleCamera()" class="px-3.5 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold">
                         <i class="fa-solid fa-video mr-1"></i> Bật Camera
                     </button>
+                    <button id="btn-index" onclick="buildFaceIndex()" class="px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">
+                        <i class="fa-solid fa-brain mr-1"></i> Nạp mặt AI (<span id="ai-count">0</span>)
+                    </button>
                     <button onclick="scanOne()" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
                         <i class="fa-solid fa-bolt mr-1"></i> Quét thử 1 HS
                     </button>
@@ -84,7 +86,6 @@
                 </div>
             </div>
 
-            <!-- Kết quả vừa quét -->
             <div class="bg-white rounded-xl p-4 shadow-sm border flex flex-col items-center justify-center text-center">
                 <h2 class="text-xs font-bold text-slate-500 uppercase mb-3">Vừa điểm danh</h2>
                 <div id="last-scan" class="space-y-2">
@@ -96,7 +97,6 @@
             </div>
         </div>
 
-        <!-- Thêm học sinh -->
         <div class="bg-white rounded-xl p-4 shadow-sm border">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h2 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-user-plus text-blue-600 mr-1"></i> Thêm học sinh (tạm trên máy)</h2>
@@ -118,7 +118,6 @@
             </form>
         </div>
 
-        <!-- Danh sách học sinh & trạng thái điểm danh -->
         <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
             <div class="px-4 py-3 border-b bg-slate-50 flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-bold text-sm text-slate-800">Danh sách học sinh hôm nay</h2>
@@ -148,11 +147,12 @@
                 </div>
             </div>
         </div>
-
     </main>
 
     <script>
         const PHOTO_BASE_URL = './photo';
+        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+        const MATCH_THRESHOLD = 0.56;
         const PAGE_SIZE = 50;
 
         const today = new Date().toISOString().slice(0, 10);
@@ -160,32 +160,30 @@
 
         let students = [];
         let logs = JSON.parse(localStorage.getItem('khkt_logs') || '[]');
-        let previewMap = {}; // { [code]: objectURL } - chỉ sống trong phiên mở tab
+        let previewMap = {};
         let pickedPreviewUrl = '';
         let camStream = null;
         let autoTimer = null;
         let currentPage = 1;
 
+        let modelsReady = false;
+        let modelsLoading = null;
+        let indexing = false;
+        let faceMatcher = null;
+        let labeledDescriptors = [];
+
+        function setStatus(msg) {
+            document.getElementById('cam-status').textContent = msg;
+        }
+
         function saveLogs() {
             localStorage.setItem('khkt_logs', JSON.stringify(logs));
         }
 
-        // Bỏ ảnh base64 (data:...) còn sót từ phiên bản cũ, chỉ giữ đường dẫn ảnh nếu có
-        function stripBase64(list) {
-            return list.map(({ code, name, className, photo }) => ({
-                code, name, className,
-                ...(photo && !photo.trim().startsWith('data:') ? { photo } : {})
-            }));
-        }
-
-        function loadStudentsCache() {
-            students = stripBase64(JSON.parse(localStorage.getItem('khkt_students') || '[]'));
-            saveStudentsCache();
-        }
-
         function saveStudentsCache() {
+            const clean = students.map(({ code, name, className, photo }) => ({ code, name, className, ...(photo ? { photo } : {}) }));
             try {
-                localStorage.setItem('khkt_students', JSON.stringify(stripBase64(students)));
+                localStorage.setItem('khkt_students', JSON.stringify(clean));
             } catch {}
         }
 
@@ -223,7 +221,7 @@
             pickedPreviewUrl = URL.createObjectURL(f);
         }
 
-        function addStudent(e) {
+        async function addStudent(e) {
             e.preventDefault();
             const code = document.getElementById('in-code').value.trim().toUpperCase();
             const name = document.getElementById('in-name').value.trim();
@@ -236,17 +234,22 @@
                 previewMap[code] = pickedPreviewUrl;
                 pickedPreviewUrl = '';
             }
-            students.unshift({ code, name, className });
+            const st = { code, name, className };
+            students.unshift(st);
             document.getElementById('file-label').textContent = 'Xem trước ảnh';
             e.target.reset();
             saveStudentsCache();
             currentPage = 1;
             render();
+            if (modelsReady) await indexSingleStudent(st);
         }
 
         function delStudent(code) {
             students = students.filter(s => s.code !== code);
             logs = logs.filter(l => l.code !== code);
+            labeledDescriptors = labeledDescriptors.filter(d => d.label !== code);
+            faceMatcher = labeledDescriptors.length ? new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD) : null;
+            document.getElementById('ai-count').textContent = labeledDescriptors.length;
             if (previewMap[code]) {
                 URL.revokeObjectURL(previewMap[code]);
                 delete previewMap[code];
@@ -283,6 +286,77 @@
             render();
         }
 
+        async function ensureModels() {
+            if (modelsReady) return true;
+            if (modelsLoading) return modelsLoading;
+            setStatus('Đang tải model nhận diện khuôn mặt...');
+            modelsLoading = (async () => {
+                try {
+                    await Promise.all([
+                        faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+                        faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+                        faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+                    ]);
+                    modelsReady = true;
+                    setStatus('Model AI đã sẵn sàng. Bấm "Nạp mặt AI" nếu chưa nạp.');
+                    return true;
+                } catch (err) {
+                    console.error(err);
+                    setStatus('Lỗi tải model AI (kiểm tra mạng/CDN).');
+                    return false;
+                } finally {
+                    modelsLoading = null;
+                }
+            })();
+            return modelsLoading;
+        }
+
+        function loadImageForAI(src) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        async function indexSingleStudent(st) {
+            const img = await loadImageForAI(getPhotoSrc(st));
+            if (!img) return false;
+            const det = await faceapi
+                .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }))
+                .withFaceLandmarks()
+                .withFaceDescriptor();
+            if (!det) return false;
+            labeledDescriptors = labeledDescriptors.filter(d => d.label !== st.code);
+            labeledDescriptors.push(new faceapi.LabeledFaceDescriptors(st.code, [det.descriptor]));
+            faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, MATCH_THRESHOLD);
+            document.getElementById('ai-count').textContent = labeledDescriptors.length;
+            return true;
+        }
+
+        async function buildFaceIndex(limit = 120) {
+            if (indexing) return;
+            if (!(await ensureModels())) return;
+            if (!students.length) return alert('Chưa có học sinh!');
+
+            indexing = true;
+            const btn = document.getElementById('btn-index');
+            btn.disabled = true;
+
+            const targets = students.slice(0, limit);
+            let ok = 0;
+            for (let i = 0; i < targets.length; i++) {
+                setStatus(`Đang học ảnh ${i + 1}/${targets.length} (${targets[i].code})...`);
+                if (await indexSingleStudent(targets[i])) ok++;
+            }
+
+            indexing = false;
+            btn.disabled = false;
+            setStatus(`Đã nạp ${ok}/${targets.length} khuôn mặt từ ./photo/.`);
+        }
+
         async function toggleCamera() {
             const video = document.getElementById('webcam');
             const ph = document.getElementById('cam-placeholder');
@@ -298,14 +372,19 @@
                 return;
             }
             try {
-                camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
                 video.srcObject = camStream;
                 video.classList.remove('hidden');
                 ph.classList.add('hidden');
                 laser.classList.remove('hidden');
                 btn.innerHTML = '<i class="fa-solid fa-video-slash mr-1"></i> Tắt Camera';
+                ensureModels().then(() => {
+                    if (modelsReady && !labeledDescriptors.length && students.length) {
+                        buildFaceIndex(Math.min(students.length, 60));
+                    }
+                });
             } catch {
-                alert('Không mở được camera. Bạn có thể bấm "Quét thử 1 HS".');
+                alert('Không mở được camera.');
             }
         }
 
@@ -317,7 +396,7 @@
                 btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> Quét tự động';
                 btn.classList.replace('bg-rose-600', 'bg-indigo-600');
             } else {
-                if (!students.length) return alert('Chưa có học sinh! Hãy kiểm tra students.json hoặc bấm "+ Tạo nhanh dữ liệu mẫu".');
+                if (!students.length) return alert('Chưa có học sinh!');
                 btn.innerHTML = '<i class="fa-solid fa-stop mr-1"></i> Dừng';
                 btn.classList.replace('bg-indigo-600', 'bg-rose-600');
                 scanOne();
@@ -325,32 +404,51 @@
             }
         }
 
-        function scanOne() {
-            if (!students.length) return alert('Chưa có học sinh! Hãy kiểm tra students.json hoặc bấm "+ Tạo nhanh dữ liệu mẫu".');
-            const pool = students.filter(s => !getTodayLog(s.code));
-            const st = pool.length ? pool[Math.floor(Math.random() * pool.length)] : students[Math.floor(Math.random() * students.length)];
+        async function scanOne() {
+            if (!students.length) return alert('Chưa có học sinh!');
+            if (!camStream) return alert('Hãy bật Camera trước khi quét.');
+            if (!(await ensureModels())) return;
+
+            if (!faceMatcher) {
+                await buildFaceIndex(Math.min(students.length, 60));
+                if (!faceMatcher) return setStatus('Không tìm thấy khuôn mặt hợp lệ trong ./photo/.');
+            }
+
+            const video = document.getElementById('webcam');
+            const det = await faceapi
+                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }))
+                .withFaceLandmarks()
+                .withFaceDescriptor();
+
+            if (!det) {
+                setStatus('Không thấy khuôn mặt rõ trong khung hình.');
+                return;
+            }
+
+            const best = faceMatcher.findBestMatch(det.descriptor);
+            if (!best || best.label === 'unknown') {
+                setStatus(`Chưa khớp ảnh nào trong ./photo/ (dist: ${best ? best.distance.toFixed(2) : '--'}).`);
+                return;
+            }
+
+            const st = students.find(s => s.code === best.label);
+            if (!st) return;
+
             const time = new Date().toTimeString().slice(0, 8);
-            const status = Math.random() > 0.8 ? 'Đi muộn' : 'Đúng giờ';
+            const status = 'Đúng giờ';
 
             logs = logs.filter(l => !(l.date === today && l.code === st.code));
             logs.unshift({ code: st.code, date: today, time, status });
 
-            if (!camStream) {
-                const simImg = document.getElementById('sim-photo');
-                bindPhotoFallback(simImg, st);
-                simImg.classList.remove('hidden');
-                document.getElementById('sim-icon').classList.add('hidden');
-                document.getElementById('cam-status').textContent = `Đã nhận diện: ${st.name} (${st.className})`;
-            }
-
-            const borderCls = status === 'Đúng giờ' ? 'border-emerald-500' : 'border-amber-500';
-            const badgeCls = status === 'Đúng giờ' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700';
+            const borderCls = 'border-emerald-500';
+            const badgeCls = 'bg-emerald-100 text-emerald-700';
             const box = document.getElementById('last-scan');
             box.innerHTML = `
                 <img id="last-photo" class="w-20 h-24 object-cover rounded-lg border-2 ${borderCls} mx-auto">
                 <p class="font-bold text-sm text-slate-900">${st.name}</p>
                 <p class="text-xs text-slate-500">${st.code} • ${st.className}</p>
                 <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeCls}">${status} (${time})</span>
+                <p class="text-[11px] text-slate-400">Độ lệch: ${best.distance.toFixed(2)}</p>
             `;
             bindPhotoFallback(document.getElementById('last-photo'), st);
 
@@ -435,13 +533,13 @@
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (Array.isArray(data) && data.length) {
-                    students = stripBase64(data);
+                    students = data;
                     saveStudentsCache();
                 } else {
-                    loadStudentsCache();
+                    students = JSON.parse(localStorage.getItem('khkt_students') || '[]');
                 }
             } catch {
-                loadStudentsCache();
+                students = JSON.parse(localStorage.getItem('khkt_students') || '[]');
             }
             render();
         }
